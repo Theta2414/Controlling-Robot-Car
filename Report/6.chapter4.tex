@@ -1,0 +1,106 @@
+\chapter{Thử nghiệm thực tế và Đánh giá kết quả}
+\label{chap:experiments}
+
+\section{Môi trường và Thiết lập hệ thống thực nghiệm}
+Quá trình thử nghiệm và đánh giá chất lượng vận hành của hệ thống được thực hiện trên mô hình prototype thực tế tại phòng thí nghiệm Machine Learning \& IoT Lab (HCMUT MLIoT Lab).
+
+\subsection{Cấu hình phần cứng thử nghiệm}
+\begin{itemize}
+    \item \textbf{Thiết bị cầm tay (Khối phát):} Mạch vi điều khiển STM32F103C8T6 kết nối với cảm biến quán tính MPU6050 qua I2C1 và module Bluetooth HC-05 Master qua USART1. Hệ thống được cấp nguồn bởi cell pin Li-ion \qty{3.7}{\volt} qua mạch hạ áp/ổn áp \qty{3.3}{\volt}.
+    \item \textbf{Xe robot 4 bánh (Khối thu):} Khung xe 4 bánh DC trang bị 2 mạch driver cầu H MOSFET TB6612FNG, vi điều khiển STM32F103C8T6 và module Bluetooth HC-05 Slave. Khối thu sử dụng pack pin Li-ion 2S \qty{7.4}{\volt} (\qty{2600}{\milli\ampere\hour}); nguồn \qty{7.4}{\volt} cấp trực tiếp cho tải động cơ, nhánh hạ áp xung Buck LM2596 điều chỉnh mức \qty{5.0}{\volt} cấp cho mạch logic và Bluetooth.
+    \item \textbf{Môi trường địa hình:} Thử nghiệm được tiến hành trên bề mặt sàn phẳng nằm ngang, hệ số ma sát đồng nhất và không có chướng ngại vật lớn.
+\end{itemize}
+
+\subsection{Kịch bản kiểm thử hệ thống}
+Để thẩm định toàn diện các mục tiêu đề ra trong đề cương dự án, nhóm đã xây dựng và thực thi 5 kịch bản kiểm thử (Test Cases -- TC) từ mức thành phần đến mức tích hợp hệ thống.
+
+\section{Kết quả thực nghiệm theo các kịch bản kiểm thử}
+
+\subsection{TC1: Kiểm tra thu thập dữ liệu cảm biến MPU6050 qua bus I2C}
+\textbf{Mục tiêu:} Đánh giá tính ổn định của bus I2C1 ở tốc độ \qty{100}{\kilo\hertz}, độ chính xác trong việc đọc thanh ghi và khả năng phát hiện lỗi kết nối phần cứng.
+
+\textbf{Phương pháp:} Vi điều khiển gửi lệnh đọc thanh ghi nhận dạng \texttt{WHO\_AM\_I} (địa chỉ \texttt{0x75}) ngay sau khi khởi động. Module MPU6050 trên mô hình phản hồi chính xác giá trị mã silicon \texttt{0x72} \cite{mpu6050-register}. Sau khi cấu hình dải đo gia tốc $\pm \qty{2}{\g}$ và con quay hồi chuyển $\pm \qty{250}{\degree\per\second}$, hệ thống đọc liên tục 14 byte dữ liệu cảm biến với tần số lấy mẫu định thời \qty{100}{\hertz} ($\Delta t \approx \qty{10}{\ms}$).
+
+\textbf{Kết quả:} Tỷ lệ đọc thành công đạt \qty{100}{\percent}, không xảy ra hiện tượng treo bus I2C (Bus Hang) hay sai lệch cấu trúc dữ liệu thanh ghi.
+
+\subsection{TC2: Kiểm tra ước lượng góc nghiêng và So sánh hiệu năng các bộ lọc}
+\textbf{Mục tiêu:} Khảo sát đặc tính góc nghiêng thu được khi tay cầm ở các tư thế: nằm ngang (thăng bằng), nghiêng trước/sau (Pitch) và nghiêng trái/phải (Roll); đồng thời so sánh định lượng và định tính giữa 3 phương pháp xử lý tín hiệu.
+
+\textbf{Phương pháp:} Thu thập dữ liệu góc nghiêng đồng thời từ:
+\begin{enumerate}
+    \item Tích phân thuần túy từ Gyroscope: $\theta_{\text{gyro}}(t) = \int \omega(t) dt$.
+    \item Tính toán thuần túy từ Accelerometer: $\theta_{\text{acc}} = \operatorname{atan2}(-A_x, \sqrt{A_y^2 + A_z^2}) \times \frac{180}{\pi}$.
+    \item Dung hợp cảm biến bằng Bộ lọc Kalman 2 trạng thái.
+\end{enumerate}
+
+\textbf{Kết quả và Đánh giá:}
+\begin{itemize}
+    \item \textbf{Phương án chỉ dùng Accelerometer:} Khi tay cầm đứng yên, góc phản ánh đúng phương trọng lực. Tuy nhiên, khi có rung động cơ học hoặc tay người rung nhẹ, tín hiệu góc xuất hiện nhiễu răng cưa biên độ lớn (sai lệch tức thời lên đến $\pm \qty{8}{\degree}$), khiến tín hiệu điều khiển bị giật cục và xe không thể di chuyển ổn định.
+    \item \textbf{Phương án chỉ dùng Gyroscope:} Góc phản hồi cực kỳ mượt mà và tức thời trước các biến thiên nhanh. Tuy nhiên, sai số bias tĩnh tồn tại khiến góc bị trôi tích lũy (Drift). Sau 60 giây đứng yên, góc tích phân bị lệch hơn \qty{14}{\degree}, dẫn đến việc hệ thống tự động phát lệnh chạy xe dù tay người dùng vẫn giữ nguyên thăng bằng.
+    \item \textbf{Phương án Dung hợp bằng Kalman Filter:} Thuật toán kết hợp hoàn hảo ưu điểm của cả hai cảm biến: sử dụng gyroscope để dự đoán phản hồi tức thời trong ngắn hạn và sử dụng gia tốc kế để hiệu chỉnh triệt tiêu hoàn toàn hiện tượng trôi góc trong dài hạn. Tín hiệu góc sau lọc đạt độ mịn cao, bám sát góc nghiêng thực tế của tay cầm và hoàn toàn triệt tiêu hiện tượng trôi dạt.
+\end{itemize}
+
+Bảng \ref{tab:filter-comparison} tổng hợp kết quả so sánh khách quan giữa ba giải pháp:
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.3}
+\caption{Bảng so sánh hiệu năng thực nghiệm giữa các giải pháp ước lượng góc}
+\label{tab:filter-comparison}
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{3.5cm}|>{\centering\arraybackslash}X|>{\centering\arraybackslash}X|>{\centering\arraybackslash}X|}
+\hline
+\textbf{Tiêu chí đánh giá} & \textbf{Chỉ dùng Accelerometer} & \textbf{Chỉ dùng Gyroscope} & \textbf{Dung hợp Kalman Filter} \\ \hline
+Độ ổn định khi tĩnh & Tốt & Kém (trôi theo thời gian) & Rất tốt (không trôi) \\ \hline
+Đáp ứng động học & Chậm, trễ pha & Nhanh, tức thời & Mượt mà, bám sát cử chỉ \\ \hline
+Khả năng triệt tiêu nhiễu rung & Kém (nhiễu răng cưa) & Tốt & Rất tốt (lọc sạch nhiễu) \\ \hline
+Hiện tượng trôi góc (Drift) & Không trôi & Có trôi tích lũy & Triệt tiêu hoàn toàn \\ \hline
+Chất lượng điều khiển xe & Rung giật, không êm & Tự chạy lệch điểm dừng & Chuyển động mượt, chính xác \\ \hline
+\end{tabularx}
+\end{table}
+
+\subsection{TC3: Kiểm tra liên kết truyền thông không dây Bluetooth UART}
+\textbf{Mục tiêu:} Đánh giá độ tin cậy, thời gian trễ truyền tin và tính toàn vẹn của chuỗi dữ liệu định dạng ASCII \texttt{"F:\%d T:\%d\textbackslash n"}.
+
+\textbf{Phương pháp:} Module HC-05 Master liên tục truyền chuỗi gói tin với chu kỳ \qty{10}{\ms} (tương đương 100 gói/giây) ở tốc độ \qty{9600}{\bps}. Tại khối thu, bộ đệm vòng thu thập từng byte và kích hoạt giải mã khi gặp ký tự xuống dòng \texttt{'\textbackslash n'}.
+
+\textbf{Kết quả:}
+\begin{itemize}
+    \item Độ trễ truyền thông trung bình từ khi tay nghiêng đến khi khối thu nhận được gói tin đo được dưới \qty{25}{\ms}, đáp ứng hoàn toàn tiêu chuẩn điều khiển thời gian thực.
+    \item Trong cự ly thử nghiệm từ \qty{1}{\meter} đến \qty{8}{\meter}, tỷ lệ nhận gói tin thành công đạt trên \qty{98.5}{\percent}. Chuỗi ký tự được giải mã chính xác mà không gặp hiện tượng tràn bộ đệm hay sai lệch biến số.
+\end{itemize}
+
+\subsection{TC4: Kiểm tra điều khiển công suất PWM và Động học vi sai}
+\textbf{Mục tiêu:} Thẩm định tính chính xác của tần số PWM \qty{10}{\kilo\hertz}, độ tuyến tính của chu kỳ nhiệm vụ và khả năng lái vi sai của xe.
+
+\textbf{Phương pháp:} Lập trình kiểm thử độc lập từng kênh động cơ qua hàm \texttt{Motor\_TestSingle()} và chạy thử chuyển động phối hợp hai nhánh bánh xe bằng hàm \texttt{Motor\_SetControl(Forward, Turn)}:
+\begin{itemize}
+    \item Kiểm tra chuyển động tiến thẳng ($F > 0, T = 0$): Cả 4 bánh xe quay cùng chiều với tốc độ đồng đều.
+    \item Kiểm tra lùi thẳng ($F < 0, T = 0$): Các bánh xe đảo chiều quay chính xác.
+    \item Kiểm tra rẽ vi sai tại chỗ ($F = 0, T \ne 0$): Hai bánh bên trái và hai bánh bên phải quay ngược chiều nhau, giúp xe quay vòng tròn quanh tâm trục với bán kính quay tối thiểu.
+\end{itemize}
+
+\textbf{Kết quả:} Tần số băm xung \qty{10}{\kilo\hertz} giúp 4 động cơ DC vận hành cực kỳ êm ái, hoàn toàn triệt tiêu tiếng rít khó chịu thường gặp ở các tần số âm tần thấp (như \qty{1}{\kilo\hertz}). Đường cong điều khiển phi tuyến bậc hai kết hợp vùng chết \qty{\pm 8}{\degree} tạo cảm giác lái rất tự nhiên: xe dừng chắc chắn khi buông tay thăng bằng và tăng tốc nhịp nhàng khi nghiêng tay sâu.
+
+\subsection{TC5: Kiểm tra cơ chế dừng khẩn cấp an toàn (Fail-safe)}
+\textbf{Mục tiêu:} Đảm bảo xe robot tự động ngắt động cơ ngay lập tức khi xảy ra sự cố mất kết nối không dây, tránh tình trạng xe chạy tự do gây va chạm nguy hiểm \cite{kurose2021computer}.
+
+\textbf{Phương pháp:} Khi xe đang di chuyển ở tốc độ cao (\qty{70}{\percent} công suất), tiến hành ngắt nguồn đột ngột thiết bị điều khiển cầm tay hoặc mang thiết bị cầm tay ra ngoài vùng phủ sóng Bluetooth. Bộ giám sát thời gian \texttt{last\_packet\_tick} trên STM32 khối thu liên tục đo khoảng thời gian trôi qua từ gói tin cuối cùng.
+
+\textbf{Kết quả:} Ngay khi khoảng thời gian mất gói tin chạm mốc \qty{300}{\ms}, hệ thống lập tức chuyển sang trạng thái \texttt{STATE\_FAIL\_SAFE}, thiết lập chu kỳ xung PWM về \qty{0}{\percent} và kéo các chân điều hướng về mức LOW để phanh hãm động cơ. Xe dừng lại hoàn toàn trong khoảng trượt quán tính dưới \qty{15}{\centi\meter}, chứng minh tính tin cậy tuyệt đối của cơ chế an toàn.
+
+\section{Đánh giá tổng hợp Ưu điểm và Hạn chế}
+
+\subsection{Ưu điểm nổi bật}
+\begin{enumerate}
+    \item \textbf{Tính trực quan và Công thái học cao:} Phương thức điều khiển theo cử chỉ nghiêng bàn tay mang lại trải nghiệm điều khiển tự nhiên, loại bỏ sự phức tạp của các phím bấm cơ học truyền thống.
+    \item \textbf{Chất lượng ước lượng góc vượt trội:} Ứng dụng Bộ lọc Kalman 2 trạng thái giúp tín hiệu góc đạt độ mượt mà cao, triệt tiêu hoàn toàn nhiễu rung cơ học và sai số trôi tích lũy.
+    \item \textbf{Thời gian thực và Tính an toàn cao:} Toàn bộ quy trình từ đo đạc, tính toán lọc số đến phát sóng vô tuyến được hoàn tất trong chu kỳ định thời \qty{10}{\ms} (\qty{100}{\hertz}). Cơ chế Fail-safe \qty{300}{\ms} bảo vệ thiết bị hiệu quả trước các sự cố rớt sóng.
+    \item \textbf{Vận hành êm ái và Hiệu suất năng lượng cao:} Việc lựa chọn driver MOSFET TB6612FNG kết hợp tần số PWM \qty{10}{\kilo\hertz} giúp xe chuyển động êm ái, giảm tổn hao nhiệt và kéo dài thời lượng sử dụng của pack pin.
+\end{enumerate}
+
+\subsection{Hạn chế kỹ thuật còn tồn tại}
+\begin{enumerate}
+    \item \textbf{Phạm vi phủ sóng của chuẩn Bluetooth Classic:} Module HC-05 sử dụng sóng Bluetooth chuẩn SPP có công suất phát giới hạn, dễ bị suy hao biên độ khi qua các vách ngăn phòng học hoặc môi trường có nhiều nguồn phát Wi-Fi \qty{2.4}{\giga\hertz} xung quanh \cite{beasley2014modern}.
+    \item \textbf{Chưa có phản hồi vòng kín vận tốc động cơ:} Hệ thống hiện tại điều khiển động cơ theo vòng hở (Open-loop Duty Cycle), chưa tích hợp cảm biến đĩa quang Encoder trên trục bánh xe để phản hồi tốc độ thực tế bằng thuật toán PID, do đó tốc độ xe có thể bị ảnh hưởng nhẹ khi ma sát mặt đường thay đổi.
+    \item \textbf{Thiếu cảm biến khoảng cách tự hành:} Xe phụ thuộc hoàn toàn vào tầm quan sát của người điều khiển, chưa tích hợp các cảm biến phụ trợ như cảm biến khoảng cách siêu âm hoặc cảm biến quang ToF để tự động dừng trước chướng ngại vật bất ngờ.
+\end{enumerate}

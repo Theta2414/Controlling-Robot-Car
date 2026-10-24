@@ -1,212 +1,194 @@
-\chapter{Cấu tạo và nguyên lý hoạt động}
+\chapter{Cấu tạo hệ thống và Thiết kế kỹ thuật}
 
-\section{Cơ sở lý thuyết}
-Hệ thống điều khiển xe robot không dây sử dụng cảm biến MPU6050 \cite{mpu6050-datasheet} và băm xung PWM trên vi điều khiển STM32F103C8T6 \cite{noviello2022mastering} được phát triển dựa trên nguyên lý của lý thuyết điều khiển thời gian thực và truyền thông không dây tầm ngắn. 
+\section{Kiến trúc tổng thể hệ thống}
+Hệ thống điều khiển xe robot không dây sử dụng cảm biến quán tính MPU6050 \cite{mpu6050-datasheet} và điều chế độ rộng xung (PWM) trên vi điều khiển STM32F103C8T6 \cite{noviello2022mastering} được xây dựng dựa trên nguyên lý điều khiển vòng lặp thời gian thực và mạng truyền thông không dây điểm - điểm (Point-to-Point) \cite{forouzan2013data, marwedel2021embedded}. 
 
-Về cơ bản, hệ thống được chia làm hai khối độc lập tương tác với nhau thông qua mạng truyền thông không dây:
+Kiến trúc toàn hệ thống được phân rã thành hai khối vật lý độc lập như minh họa trong Hình \ref{fig:architecture}:
 \begin{itemize}
-    \item \textbf{Khối phát (Transmitter / Thiết bị điều khiển cầm tay):} Đảm nhiệm vai trò thu thập thông tin về trạng thái chuyển động quán tính của tay người dùng. Cảm biến MPU6050 tích hợp gia tốc kế (Accelerometer) và con quay hồi chuyển (Gyroscope) sẽ liên tục đo đạc gia tốc hướng trục và vận tốc góc trong không gian ba chiều \cite{mpu6050-datasheet}. Vi điều khiển STM32F103C8T6 (dựa trên nhân ARM Cortex-M3 \cite{yiu2013definitive}) đóng vai trò xử lý trung tâm khối phát, đọc các dữ liệu thô này qua giao tiếp I2C \cite{stm32-hal}, áp dụng các công thức lượng giác để tính toán ra hai góc nghiêng đặc trưng là góc Pitch (nghiêng trước/sau) và góc Roll (nghiêng trái/phải). Các góc này sau đó được ánh xạ sang các lệnh điều khiển hướng (tiến, lùi, rẽ trái, rẽ phải) và đóng gói thành chuỗi dữ liệu gửi đi qua module Bluetooth HC-05 hoạt động ở chế độ Master thông qua cổng giao tiếp nối tiếp UART.
-    \item \textbf{Khối thu (Receiver / Xe robot):} Tiếp nhận dữ liệu không dây qua module Bluetooth HC-05 hoạt động ở chế độ Slave (giao tiếp nối tiếp UART với vi điều khiển). Bộ vi điều khiển STM32F103C8T6 ở khối thu thực hiện giải mã gói tin nhận được, xác định lệnh di chuyển và tính toán tốc độ tương ứng. Tốc độ động cơ được kiểm soát bằng cách thay đổi hệ số chu kỳ (duty cycle) của xung điều chế độ rộng xung (PWM) cấp cho các chân điều tốc của driver cầu H TB6612FNG. Đồng thời, hướng quay của các động cơ DC chổi than được quyết định bởi mức logic (HIGH/LOW) xuất ra các chân GPIO điều hướng kết nối với driver.
+    \item \textbf{Khối phát (Transmitter / Tay cầm điều khiển):} Thu thập vector gia tốc 3 trục và vận tốc góc 3 trục của tay cầm qua cảm biến quán tính MEMS MPU6050 \cite{mpu6050-datasheet}. Vi điều khiển 32-bit ARM Cortex-M3 (STM32F103C8T6) \cite{yiu2013definitive} thực hiện đọc dữ liệu thô qua bus I2C1 \cite{stm32-hal}, bù sai số tĩnh thông qua quy trình hiệu chuẩn ban đầu, ước lượng góc nghiêng Pitch và Roll bằng Bộ lọc Kalman rời rạc 2 trạng thái. Các giá trị góc tối ưu này sau đó được ánh xạ phi tuyến sang hai lệnh điều khiển cơ bản là tiến/lùi (Forward) và rẽ (Turn), đóng gói thành chuỗi ký tự ASCII và truyền phát qua module Bluetooth HC-05 (cấu hình Master) thông qua cổng USART1 \cite{beasley2014modern}.
+    \item \textbf{Khối thu (Receiver / Xe robot 4 bánh):} Module Bluetooth HC-05 (cấu hình Slave) tiếp nhận sóng vô tuyến 2.4 GHz và chuyển tiếp dữ liệu nối tiếp vào chân RX (PA10) của vi điều khiển STM32F103C8T6. Vi điều khiển giải mã gói tin, áp dụng thuật toán phối trộn vi sai (Differential Steering) để tính toán vận tốc của hai nhánh bánh xe trái và phải. Tốc độ động cơ được kiểm soát bằng tỷ lệ chu kỳ nhiệm vụ (Duty Cycle) của 4 kênh PWM tần số \qty{10}{\kilo\hertz} phát từ Timer 2 đến chân điều tốc của hai mạch cầu H MOSFET TB6612FNG \cite{tb6612-datasheet}. Chiều quay của 4 động cơ DC được ấn định bởi mức logic (HIGH/LOW) trên các chân GPIO điều hướng. Đồng thời, một bộ giám sát thời gian (Failsafe Timer) chạy liên tục nhằm phát hiện tình trạng mất kết nối quá \qty{300}{\ms} để tự động dừng khẩn cấp \cite{kurose2021computer}.
 \end{itemize}
 
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.95\textwidth]{tikz/architecture.pdf}
-    \caption{Sơ đồ kiến trúc phần cứng và luồng tương tác trong hệ thống}
+    \caption{Sơ đồ kiến trúc phần cứng và luồng dữ liệu hệ thống}
     \label{fig:architecture}
 \end{figure}
 
 \section{Thiết lập bảng FRDPARRC}
-Bảng FRDPARRC (Functional Requirements - Design Parameters - Analysis - Reference - Risk - Countermeasure) là công cụ quan trọng trong thiết kế kỹ thuật hệ thống, giúp ánh xạ các yêu cầu chức năng thành các thông số thiết kế cụ thể, đồng thời phân tích rủi ro và đề xuất các giải pháp khắc phục tương ứng để đảm bảo độ tin cậy của hệ thống.
+Bảng FRDPARRC (Functional Requirements -- Design Parameters -- Analysis -- Reference -- Risk -- Countermeasure) là phương pháp luận kỹ thuật tiêu chuẩn trong thiết kế hệ thống nhúng \cite{marwedel2021embedded}. Phương pháp này hỗ trợ ánh xạ chặt chẽ từ yêu cầu chức năng sang tham số kỹ thuật, đồng thời nhận diện sớm các rủi ro vận hành để đề xuất giải pháp dự phòng thích hợp.
 
-Dưới đây là bảng FRDPARRC được thiết lập cho dự án:
+Bảng \ref{tab:frdparrc} trình bày chi tiết ma trận FRDPARRC của dự án:
 
 \begin{table}[H]
 \centering
 \renewcommand{\arraystretch}{1.3}
-\caption{Bảng FRDPARRC của hệ thống}
+\caption{Bảng phân tích kỹ thuật hệ thống theo phương pháp FRDPARRC}
 \label{tab:frdparrc}
 \changefontsizes{9pt}
-\begin{tabularx}{0.98\textwidth}{|c|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}p{2.1cm}|>{\raggedright\arraybackslash}p{2.1cm}|>{\raggedright\arraybackslash}p{1.8cm}|>{\raggedright\arraybackslash}p{2.1cm}|>{\raggedright\arraybackslash}p{2.3cm}|}
+\begin{tabularx}{\textwidth}{|c|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}p{2.3cm}|>{\raggedright\arraybackslash}p{2.2cm}|>{\raggedright\arraybackslash}p{2.1cm}|>{\raggedright\arraybackslash}p{2.1cm}|>{\raggedright\arraybackslash}p{2.4cm}|}
 \hline
-\multicolumn{1}{|c|}{\textbf{STT}} & \multicolumn{1}{c|}{\textbf{FR}} & \multicolumn{1}{c|}{\textbf{DP}} & \multicolumn{1}{c|}{\textbf{A}} & \multicolumn{1}{c|}{\textbf{R}} & \multicolumn{1}{c|}{\textbf{R}} & \multicolumn{1}{c|}{\textbf{C}} \\
+\textbf{STT} & \textbf{Yêu cầu chức năng (FR)} & \textbf{Tham số thiết kế (DP)} & \textbf{Phân tích kỹ thuật (A)} & \textbf{Tài liệu tham khảo (Ref)} & \textbf{Rủi ro tiềm ẩn (Risk)} & \textbf{Giải pháp khắc phục (C)} \\
 \hline
-1 & Đo quán tính và góc nghiêng của tay cầm & Cảm biến quán tính MPU6050 (giao tiếp I2C) & Đọc gia tốc thô, tính góc Pitch, Roll bằng hàm lượng giác & Datasheet MPU6050 \cite{mpu6050-datasheet} & Nhiễu rung từ tay người và trôi sai số con quay hồi chuyển & Thiết lập vùng chết (deadzone), hiệu chuẩn offset lúc khởi động \\
+1 & Thu thập góc nghiêng cử chỉ tay cầm & Cảm biến quán tính MPU6050 (giao tiếp I2C1) & Đọc gia tốc và vận tốc góc 3 trục, tính Pitch và Roll & Datasheet MPU6050 \cite{mpu6050-datasheet, mpu6050-register} & Nhiễu rung tay và trôi tích lũy (drift) của con quay hồi chuyển & Thuật toán hiệu chuẩn 200 mẫu kết hợp Bộ lọc Kalman rời rạc \\
 \hline
-2 & Xử lý trung tâm khối phát (tay cầm) & Vi điều khiển STM32\-F103 (lõi Cortex-M3) & Tính toán góc và đóng gói dữ liệu lệnh gửi qua UART & Ref. Manual STM32F103 \cite{stm32-hal} & Sụt áp nguồn phát gây treo hoặc reset vi điều khiển & Sử dụng ổn áp AMS1117-\qty{3.3}{\volt} và thêm tụ lọc nguồn \qty{10}{\micro\farad} gần chân VDD \\
+2 & Xử lý trung tâm khối phát & Vi điều khiển STM32F103 (lõi Cortex-M3) & Tính toán Kalman, ánh xạ phi tuyến, đóng gói chuỗi ASCII & Reference Manual RM0008 \cite{stm32f1-rm, yiu2013definitive} & Quá tải CPU hoặc trễ chu kỳ lấy mẫu điều khiển & Tối ưu hóa chu kỳ lặp định thời \qty{10}{\ms} (\qty{100}{\hertz}) dùng SysTick \\
 \hline
-3 & Giao tiếp không dây nối tiếp & Module Bluetooth HC-05 (Master-Slave) & Truyền nhận gói dữ liệu điều khiển qua UART (Baud \num{9600}) & Datasheet HC-05 & Nhiễu sóng \qty{2.4}{\giga\hertz} và mất kết nối khi vượt khoảng cách cho phép & Cài đặt tính năng dừng an toàn (fail-safe) tự ngắt động cơ khi mất kết nối \\
+3 & Truyền thông không dây tầm ngắn & Cặp module Bluetooth HC-05 (Master -- Slave) & Truyền chuỗi lệnh qua UART (Baudrate \num{9600}, 8N1) & User Manual HC-05 \cite{hc05-manual, forouzan2013data} & Nhiễu sóng vô tuyến \qty{2.4}{\giga\hertz} và mất gói tin khi ra xa & Thiết lập cơ chế Fail-safe dừng động cơ sau \qty{300}{\ms} mất tin \\
 \hline
-4 & Xử lý trung tâm và điều khiển khối thu & Vi điều khiển STM32\-F103 (khối thu) & Giải mã gói tin UART, xử lý logic lái và xuất tín hiệu điều khiển & Ref. Manual STM32F103 \cite{stm32-hal} & Nhiễu điện từ động cơ gây treo chip hoặc sai lệch tín hiệu điều khiển & Sử dụng Watchdog Timer, tối ưu bộ đệm UART và lắp tụ chống nhiễu \\
+4 & Giải mã và điều phối chuyển động khối thu & Vi điều khiển STM32F103 (khối thu) & Giải mã UART, thuật toán phối trộn vi sai bánh xe & User Manual UM1850 \cite{stm32-hal, noviello2022mastering} & Tràn bộ đệm UART hoặc sai cấu trúc chuỗi điều khiển & Bộ đệm vòng phân tích ký tự \texttt{'\textbackslash n'} và hàm \texttt{sscanf} an toàn \\
 \hline
-5 & Điều khiển công suất động cơ DC & Driver cầu H TB6612FNG và động cơ DC chổi than & Cấp xung PWM điều tốc (Timer 2) và xuất GPIO điều khiển chiều & Datasheet TB6612 & Dòng khởi động lớn gây sụt áp nguồn chính hoặc quá dòng khi kẹt động cơ & Tách nguồn động cơ và vi xử lý, thêm tụ điện \qty{470}{\micro\farad} lọc nguồn \\
+5 & Điều khiển công suất và hướng động cơ DC & Hai driver cầu H MOSFET TB6612FNG & Phát xung PWM \qty{10}{\kilo\hertz} (Timer 2) và xuất GPIO điều hướng & Datasheet TB6612FNG \cite{tb6612-datasheet} & Nhiễu sụt áp và tiếng rít âm tần từ cuộn dây động cơ & Chọn tần số PWM \qty{10}{\kilo\hertz}, thêm tụ lọc nguồn và diode bảo vệ \\
 \hline
-6 & Cung cấp nguồn năng lượng ổn định & Pin Li-ion \qty{7.4}{\volt} cho xe, pin \qty{3.7}{\volt} cho tay cầm & Đo điện áp ngõ ra của bộ ổn áp dưới tải nặng & Datasheet LM2596 / AMS1117 & Quá nhiệt hoặc sụt áp khi hoạt động dưới tải nặng & Sử dụng module hạ áp Buck LM2596 và ổn áp AMS1117 hiệu suất cao \\
+6 & Cấp nguồn ổn định cho toàn hệ thống & Pack pin Li-ion 7.4V (xe) và pin Li-ion (tay) & Hạ áp xung qua module Buck LM2596 xuống \qty{5}{\volt} & Datasheet LM2596 \cite{lm2596-datasheet, sadiku2018elements} & Quá nhiệt hoặc sụt áp đột ngột khi 4 động cơ khởi động & Tách riêng đường nguồn động lực và logic, dùng Buck hiệu suất cao \\
 \hline
 \end{tabularx}
 \end{table}
 
-\section{Nghiên cứu}
-Quá trình nghiên cứu và phát triển hệ thống được nhóm thực hiện tuần tự qua các giai đoạn nghiên cứu lý thuyết, lựa chọn linh kiện, thiết kế phần cứng và lập trình phần mềm:
-\begin{itemize}
-    \item \textbf{Nghiên cứu nguyên lý cảm biến và xử lý số liệu:} Tìm hiểu cấu trúc thanh ghi của cảm biến MPU6050 \cite{mpu6050-register}, nguyên lý đo gia tốc quán tính để tính toán góc nghiêng dựa trên vectơ trọng lực của Trái Đất. Nhóm đã nghiên cứu các công thức lượng giác (\texttt{atan2f}) \cite{serway2018physics} để chuyển đổi gia tốc thô trên các trục X, Y, Z thành góc Pitch và Roll. Nhóm cũng tìm hiểu hiện tượng nhiễu rung động học và trôi sai số tích lũy để thiết lập thuật toán hiệu chuẩn offset lúc khởi động và cài đặt dải chết (deadzone) hợp lý nhằm triệt tiêu dao động nhỏ khi tay cầm đứng yên.
-    \item \textbf{Nghiên cứu tài nguyên vi điều khiển:} Tìm hiểu tập lệnh HAL (Hardware Abstraction Layer) của STM32 \cite{stm32-hal} để cấu hình các ngoại vi phần cứng: giao tiếp I2C1 tốc độ \qty{100}{\kilo\hertz} đọc cảm biến \cite{noviello2022mastering}, USART1 tốc độ BaudRate \qty{9600}{\bps} truyền thông nối tiếp, và Timer 2 cấu hình các kênh xuất xung PWM tần số \qty{10}{\kilo\hertz} để điều khiển động cơ DC di chuyển êm ái, tránh phát ra tiếng rít từ cuộn dây động cơ.
-    \item \textbf{Nghiên cứu giao tiếp truyền thông không dây:} Tìm hiểu cơ chế ghép nối tự động Master-Slave giữa hai module Bluetooth HC-05 sử dụng tập lệnh cấu hình AT thông qua cổng nối tiếp. Thiết lập liên kết không dây ổn định dưới dạng truyền nhận nối tiếp trong suốt, bảo đảm dữ liệu gửi đi từ khối phát được phản hồi tức thời tại khối thu.
-    \item \textbf{Nghiên cứu mạch động lực điều khiển:} Phân tích đặc tính dòng điện và điện áp hoạt động của động cơ DC chổi than dưới tải thực tế \cite{alexander2021fundamentals}. Nghiên cứu mạch cầu H TB6612FNG, nhận thấy ưu điểm vượt trội của nó so với dòng mạch cũ L298N nhờ sử dụng công nghệ cầu H MOSFET giúp giảm sụt áp nội bộ và tỏa ít nhiệt hơn, bảo vệ tốt nguồn pin của xe.
-\end{itemize}
-
-\section{Cấu tạo của hệ thống điều khiển xe robot không dây}
-Hệ thống hoàn chỉnh được cấu thành từ các thành phần linh kiện phần cứng phối hợp chặt chẽ với nhau, chia làm hai khối chức năng riêng biệt:
+\section{Cấu tạo chi tiết các thành phần phần cứng}
+Hệ thống được lắp ráp từ các khối linh kiện phần cứng chọn lọc, đảm bảo tính tương thích điện áp và độ ổn định nhiệt động học:
 
 \subsection{Khối phát (Thiết bị điều khiển cầm tay)}
 \begin{itemize}
-    \item \textbf{Vi điều khiển STM32F103C8T6:} Thực hiện khởi tạo hệ thống, đọc dữ liệu cảm biến MPU6050 qua bus I2C, tính toán góc nghiêng và gửi gói tin điều khiển qua UART.
-    \item \textbf{Cảm biến quán tính MPU6050:} Đo gia tốc và vận tốc góc 3 trục, kết nối với STM32 qua giao tiếp I2C1 (chân SCL - PB6, SDA - PB7).
-    \item \textbf{Module Bluetooth HC-05 (Master):} Truyền nối tiếp không dây dữ liệu từ chân TXD của USART1 (PA9) trên STM32 sang khối thu.
-    \item \textbf{Khối nguồn khối phát:} Sử dụng pin sạc Li-ion \qty{3.7}{\volt} kết hợp mạch sạc và mạch ổn áp AMS1117-\qty{3.3}{\volt} cấp nguồn ổn định cho vi điều khiển và cảm biến.
+    \item \textbf{Vi điều khiển STM32F103C8T6 (Blue Pill):} Hoạt động ở tần số xung nhịp dao động nội HSI \qty{8}{\mega\hertz}, tích hợp 64 KB bộ nhớ Flash và 20 KB SRAM \cite{stm32f103-datasheet}. Thực hiện khởi tạo ngoại vi, quản lý quy trình hiệu chuẩn, chạy thuật toán lọc Kalman và phát mã điều khiển ra cổng nối tiếp.
+    \item \textbf{Module cảm biến quán tính MPU6050:} Được gắn cố định trên mặt phẳng tay cầm, kết nối với STM32 qua bus I2C1 (chân PB6 -- SCL, PB7 -- SDA). Driver kiểm tra địa chỉ thanh ghi \texttt{WHO\_AM\_I} (\texttt{0x72}) \cite{mpu6050-register}, cấu hình dải đo gia tốc \qty{\pm 2}{\g} (độ nhạy \qty{16384}{LSB/\g}), dải đo con quay hồi chuyển \qty{\pm 250}{\degree\per\second} (độ nhạy \qty{131}{LSB/(\degree/\second)}) và kích hoạt bộ lọc thông thấp số DLPF băng thông \qty{44}{\hertz} (mức 3).
+    \item \textbf{Module Bluetooth HC-05 (Master):} Hoạt động ở dải tần ISM \qty{2.4}{\giga\hertz}, giao tiếp với STM32 qua USART1 (chân PA9 -- TX, PA10 -- RX) ở tốc độ \qty{9600}{\bps}. Module được cấu hình bằng tập lệnh AT để tự động tìm kiếm và kết nối trực tiếp với địa chỉ MAC của module Slave trên xe \cite{hc05-manual}.
+    \item \textbf{Khối nguồn tay cầm:} Sử dụng nguồn pin Li-ion kết hợp mạch ổn áp cấp nguồn ổn định \qty{3.3}{\volt} cho vi điều khiển và cảm biến, đảm bảo không suy hao biên độ tín hiệu I2C.
 \end{itemize}
 
-\subsection{Khối thu (Xe robot)}
+\subsection{Khối thu (Xe robot 4 bánh)}
 \begin{itemize}
-    \item \textbf{Vi điều khiển STM32F103C8T6:} Tiếp nhận dữ liệu từ module Bluetooth qua USART1 (chân RX - PA10), xử lý logic điều hướng và xuất các tín hiệu PWM điều tốc cùng GPIO điều khiển hướng động cơ.
-    \item \textbf{Module Bluetooth HC-05 (Slave):} Nhận tín hiệu sóng vô tuyến Bluetooth từ khối phát, truyền dữ liệu nối tiếp vào chân RX (PA10) của vi điều khiển.
-    \item \textbf{Driver cầu H TB6612FNG:} Sử dụng hai module driver cầu H để điều khiển độc lập 4 bánh xe DC. Hệ thống cấu hình 4 kênh xung PWM của Timer 2 (PA0, PA1, PA2, PA3) cùng các chân điều hướng GPIO (PB0, PB1, PB10, PB11, PB13, PB14, PB15, PA8) để kiểm soát tốc độ và chiều quay của từng động cơ.
-    \item \textbf{Động cơ DC chổi than:} 4 động cơ DC kèm hộp số giảm tốc và bánh xe cao su để tạo lực kéo cho xe.
-    \item \textbf{Khối nguồn khối thu:} Sử dụng pack pin Li-ion \qty{7.4}{\volt} cấp nguồn trực tiếp cho driver TB6612\-FNG chạy động cơ. Module hạ áp Buck LM2596 được sử dụng để hạ áp xuống \qty{5}{\volt} (và tiếp tục ổn áp xuống \qty{3.3}{\volt} thông qua mạch AMS1117) cấp nguồn cho vi điều khiển và module Blue\-tooth, đảm bảo hệ thống hoạt động ổn định và chống nhiễu sụt áp khi động cơ vận hành.
+    \item \textbf{Khung xe và Hệ thống động lực:} Khung gầm 2 tầng bằng vật liệu Mica/Acrylic cứng, gắn 4 động cơ DC chổi than kèm hộp số giảm tốc trục vuông góc bánh cao su có độ bám mặt đường tốt.
+    \item \textbf{Vi điều khiển STM32F103C8T6:} Đóng vai trò bộ điều khiển động cơ trung tâm. Ngoại vi USART1 nhận dữ liệu điều khiển; 4 kênh Timer 2 (kênh 1 đến 4 trên các chân PA0, PA1, PA2, PA3) phát xung PWM điều tốc; 8 chân GPIO (PB0, PB1, PB10, PB11, PB13, PB14, PB15, PA8) điều khiển logic đảo chiều cho 4 động cơ.
+    \item \textbf{Module Bluetooth HC-05 (Slave):} Nhận luồng byte truyền không dây từ tay cầm và cấp dữ liệu đến cổng RX của STM32 khối thu.
+    \item \textbf{Hai driver cầu H MOSFET TB6612FNG:} Mỗi mạch IC TB6612FNG tích hợp 2 cầu H MOSFET công suất cao, dòng danh định \qty{1.2}{\ampere} (cực đại \qty{3.2}{\ampere}), điện trở nội dẫn rất thấp ($R_{DS(\text{on})} \approx \qty{0.5}{\ohm}$) giúp hạn chế tối đa tổn hao nhiệt lượng so với dòng IC cũ L298N \cite{tb6612-datasheet}. Chân STBY (Standby) của cả hai driver được kéo lên mức cao (\qty{3.3}{\volt}) trực tiếp trên phần cứng.
+    \item \textbf{Khối nguồn khối thu:} Sử dụng pack pin Li-ion \qty{7.4}{\volt} (2 cell 18650 mắc nối tiếp dung lượng \qty{2600}{\milli\ampere\hour}). Nhánh nguồn \qty{7.4}{\volt} cấp trực tiếp vào chân VM của 2 driver TB6612FNG để cấp năng lượng cho động cơ. Nhánh thứ hai đi qua module chuyển đổi nguồn xung Buck LM2596 \cite{lm2596-datasheet} hạ áp xuống \qty{5}{\volt} cấp cho chân 5V của mạch STM32 và module Bluetooth. Cách ly phân nhánh này giúp triệt tiêu hiện tượng sụt áp và xung điện áp ngược khi động cơ đảo chiều \cite{sadiku2018elements}.
 \end{itemize}
 
-\subsection{Sơ đồ nguyên lý của khối thu}
-Hình \ref{fig:receiver} mô tả bản vẽ sơ đồ nguyên lý thiết kế mạch chi tiết cho khối thu, mô tả đầy đủ các đường đi dây, kết nối cổng UART, I2C, xung điều tốc PWM và phân bổ các nhánh cấp nguồn điện:
+\subsection{Sơ đồ nguyên lý mạch phần cứng}
+Bản vẽ sơ đồ nguyên lý chi tiết của mạch khối thu và khối phát được thể hiện tương ứng trên Hình \ref{fig:receiver} và Hình \ref{fig:transmitter}:
 
-\begin{figure}
+\begin{figure}[H]
     \centering
-    \includegraphics[angle=90, height=0.9\textheight]{Schematic/Schematic-Receiver.pdf}
-    \caption{Sơ đồ nguyên lý khối thu}
+    \includegraphics[angle=90, height=0.88\textheight]{Schematic/Schematic-Receiver.pdf}
+    \caption{Sơ đồ nguyên lý mạch điện chi tiết của khối thu (Xe robot)}
     \label{fig:receiver}
 \end{figure}
-
-\section{Sơ đồ nguyên lý của khối phát}
-Hình {\ref{fig:transmitter}} mô tả bản vẽ sơ đồ nguyên lý thiết kế mạch chi tiết của khối phát:
 
 \begin{figure}[p]
     \centering
     \includegraphics[angle=90, width=0.72\textwidth]{Schematic/Schematic-Transmitter.pdf}
-    \caption{Sơ đồ nguyên lý khối phát}
-    % \input{Schematic/Schematic-Transmitter.pdf_tex}
+    \caption{Sơ đồ nguyên lý mạch điện chi tiết của khối phát (Tay cầm điều khiển)}
     \label{fig:transmitter}
 \end{figure}
 
 \section{Nguyên lý hoạt động và Giải thuật điều khiển}
-Hệ thống điều khiển hoạt động dựa trên sự phối hợp chặt chẽ giữa khối phát và khối thu. Nguyên lý vận hành chi tiết và các thuật toán điều khiển được mô tả cụ thể dưới đây.
 
-\subsection{Nguyên lý hoạt động toàn hệ thống}
-Quy trình vận hành khép kín của hệ thống diễn ra liên tục theo chu kỳ thời gian thực:
+\subsection{Lưu đồ giải thuật khối phát và khối thu}
+Giải thuật phần mềm trên cả hai khối được hiện thực hóa theo kiến trúc vòng lặp điều khiển thời gian thực có tính xác định cao:
+
+\subsubsection{Thuật toán khối phát}
+Hình \ref{fig:transmitter-flowchart} mô tả lưu đồ giải thuật chi tiết của khối phát:
 \begin{enumerate}
-    \item \textbf{Khối phát}: Vi điều khiển STM32 đọc dữ liệu gia tốc 3 trục từ cảm biến MPU6050 qua giao tiếp I2C. Dựa trên dữ liệu gia tốc này, thuật toán lượng giác tính toán góc nghiêng Pitch ($\theta$) và Roll ($\phi$) của bàn tay:
-    \[ \theta = \mathrm{atan2}(-A_x, \sqrt{A_y^2 + A_z^2}) \times \frac{180}{\pi} \]
-    \[ \phi = \mathrm{atan2}(A_y, A_z) \times \frac{180}{\pi} \]
-    Sau khi áp dụng bộ lọc dải chết (Deadzone) để loại bỏ rung lắc tay nhẹ, STM32 phân loại góc nghiêng thành các lệnh di chuyển tương ứng và gửi gói tin qua UART đến module Bluetooth HC-05 (Master).
-    \item \textbf{Khối thu}: Module Bluetooth HC-05 (Slave) nhận sóng RF và chuyển tiếp gói dữ liệu đến STM32 khối thu qua UART. Vi điều khiển giải mã gói tin, kiểm tra tính hợp lệ và cập nhật trạng thái hoạt động của xe. Đồng thời, một cơ chế kiểm tra thời gian chờ (Timeout) liên tục giám sát trạng thái kết nối. Nếu quá \qty{0.3}{\second} (\qty{300}{\ms}) không nhận được gói tin mới, hệ thống tự động kích hoạt chế độ Fail-safe để bảo vệ an toàn cho xe.
+    \item \textbf{Khởi tạo hệ thống:} Cấu hình hệ thống đồng hồ, khởi tạo cổng GPIO, I2C1 (\qty{100}{\kilo\hertz}) và USART1 (\qty{9600}{\bps}). Gửi gói kiểm tra \texttt{"BOOT\textbackslash r\textbackslash n"}.
+    \item \textbf{Kiểm tra cảm biến:} Đọc thanh ghi \texttt{WHO\_AM\_I} của MPU6050. Nếu khớp giá trị mã định danh \texttt{0x72}, hệ thống đánh thức cảm biến, cấu hình dải đo gia tốc/gyroscope và gửi thông báo \texttt{"MPU INIT OK\textbackslash r\textbackslash n"}. Nếu không, hệ thống rơi vào vòng lặp báo lỗi \texttt{Error\_Handler()}.
+    \item \textbf{Hiệu chuẩn điểm không (Calibration):} Lấy \num{200} mẫu liên tiếp (chu kỳ \qty{10}{\ms}) khi người dùng giữ tay cầm đứng yên. Tính giá trị bù sai lệch góc và trôi bias tĩnh của gyroscope. Gửi thông báo \texttt{"CALIB OK\textbackslash r\textbackslash n"}.
+    \item \textbf{Vòng lặp điều khiển chính (\qty{100}{\hertz}):}
+    \begin{itemize}
+        \item Đọc liên tục 14 byte dữ liệu cảm biến (Gia tốc $X, Y, Z$, Nhiệt độ, Con quay hồi chuyển $X, Y, Z$).
+        \item Tính khoảng thời gian thực $\Delta t = (t_k - t_{k-1})/1000$ (kèm bộ giới hạn $0 < \Delta t \le \qty{0.1}{\second}$).
+        \item Cập nhật Bộ lọc Kalman 2 trạng thái độc lập cho trục Pitch và Roll.
+        \item Ánh xạ góc sang lệnh điều tốc phi tuyến $F$ (Forward) và $T$ (Turn).
+        \item Đóng gói giao thức ASCII: \texttt{"F:\%d T:\%d\textbackslash n"} và truyền qua Bluetooth.
+        \item Chờ trễ \qty{10}{\ms} trước khi bắt đầu chu kỳ tiếp theo.
+    \end{itemize}
 \end{enumerate}
 
-Cách xử lý tín hiệu và chuyển đổi góc thành tín hiệu điều khiển được trình bày chi tiết ở Chương \ref{chap:mpu-kalman}.
-
-\subsection{Lưu đồ giải thuật hệ thống}
-Giải thuật lập trình cho vi xử lý ở cả hai khối được xây dựng nhằm tối ưu hóa tính thời gian thực và độ an toàn của xe robot di động.
-
-\subsubsection{Giải thuật khối phát}
-Thuật toán khối phát hoạt động theo mô hình vòng lặp vô hạn (Infinite Loop):
-\begin{itemize}
-    \item Khởi tạo hệ thống: Thiết lập GPIO, cấu hình giao tiếp I2C1 và USART1, cấu hình dải đo gia tốc cho MPU6050.
-    \item Đọc dữ liệu cảm biến: Đọc 6 byte dữ liệu gia tốc hướng trục từ MPU6050.
-    \item Tính toán góc nghiêng: Áp dụng công thức hàm lượng giác để xác định góc Pitch và Roll.
-    \item Xử lý dải chết (Deadzone): Nếu góc nghiêng nhỏ hơn \qty{8}{\degree}, coi như tay nằm ngang (Lệnh Dừng). Nếu vượt quá \qty{8}{\degree}, hệ thống bắt đầu tính toán giá trị điều khiển và ánh xạ góc nghiêng sang mức tốc độ PWM tương ứng theo hàm phi tuyến.
-    \item Truyền dữ liệu: Đóng gói giá trị Forward và Turn thành chuỗi ký tự ASCII theo định dạng \texttt{"F:\%d T:\%d\textbackslash n"} và gửi ra cổng USART1.
-    \item Trì hoãn (Delay): Chờ \qty{10}{\milli\second} trước khi lặp lại chu kỳ mới.
-\end{itemize}
-
-\subsubsection{Giải thuật khối thu}
-Thuật toán khối thu hoạt động kết hợp giữa ngắt nhận dữ liệu UART và vòng lặp chính:
-\begin{itemize}
-    \item Khởi tạo hệ thống: Thiết lập các chân điều hướng động cơ (GPIO Output), cấu hình bộ định thời Timer 2 phát xung PWM điều tốc, cấu hình ngắt nhận dữ liệu UART (USART1).
-    \item Vòng lặp chính:
-    \begin{itemize}
-        \item Liên tục kiểm tra biến đếm thời gian (Timeout Counter). Nếu thời gian trôi qua từ lần nhận gói tin cuối cùng vượt quá \qty{300}{\milli\second}, hệ thống tự động đưa xe về trạng thái dừng khẩn cấp (Fail-Safe), tắt xung PWM và ngắt dòng động cơ.
-        \item Khi nhận được gói tin UART hợp lệ kết thúc bằng ký tự xuống dòng \texttt{'\textbackslash n'}: Giải mã chuỗi thành hai giá trị Forward và Turn, đặt lại biến đếm thời gian về 0, tính toán điều tốc vi sai bánh xe trái/phải, cập nhật các chân GPIO hướng quay và chu kỳ nhiệm vụ (Duty Cycle) của xung PWM.
-    \end{itemize}
-\end{itemize}
-
-\begin{figure}
+\begin{figure}[H]
     \centering
     \includegraphics[width=\textwidth]{Drawio/Transmitter_Flowchart.drawio.pdf}
     \caption{Lưu đồ giải thuật chi tiết của khối phát}
     \label{fig:transmitter-flowchart}
 \end{figure}
 
-\begin{figure}
+\subsubsection{Thuật toán khối thu}
+Hình \ref{fig:receiver-flowchart} mô tả lưu đồ giải thuật chi tiết của khối thu:
+\begin{enumerate}
+    \item \textbf{Khởi tạo hệ thống:} Cấu hình USART1 nhận dữ liệu, thiết lập 4 kênh PWM Timer 2 tần số \qty{10}{\kilo\hertz} (Prescaler = 7, Period = 99 ứng với nguồn xung \qty{8}{\mega\hertz}) và các chân GPIO điều hướng. Gọi hàm \texttt{Motor\_Stop()} ban đầu.
+    \item \textbf{Vòng lặp chính:}
+    \begin{itemize}
+        \item Đọc byte nhận được từ UART qua hàm \texttt{HC05\_Receive()}.
+        \item Đưa byte vào bộ đệm giải mã \texttt{ProtocolRx\_PushByte()}. Khi phát hiện ký tự kết thúc dòng \texttt{'\textbackslash n'}, tiến hành phân tích chuỗi định dạng \texttt{"F:\%d T:\%d"}.
+        \item Khi giải mã thành công 2 tham số: Cập nhật biến thời điểm nhận tin cuối \texttt{last\_packet\_tick = HAL\_GetTick()}, tăng biến đếm gói tin hợp lệ và thực hiện hàm \texttt{Motor\_SetControl(Forward, Turn)}.
+        \item \textbf{Cơ chế bảo vệ Fail-safe:} Kiểm tra hiệu thời gian \texttt{HAL\_GetTick() - last\_packet\_tick}. Nếu vượt quá \qty{300}{\ms}, hệ thống lập tức gọi \texttt{Motor\_Stop()} và thiết lập lại các giá trị điều tốc về 0.
+    \end{itemize}
+\end{enumerate}
+
+\begin{figure}[H]
     \centering
     \includegraphics[width=\textwidth]{Drawio/Receiver_Flowchart.drawio.pdf}
     \caption{Lưu đồ giải thuật chi tiết của khối thu}
     \label{fig:receiver-flowchart}
 \end{figure}
 
-\subsection{Máy trạng thái finite (FSM) của hệ thống}
-Để quản lý hành vi và đảm bảo tính thời gian thực cũng như độ an toàn cao nhất, hệ thống điều khiển được thiết kế dựa trên mô hình máy trạng thái finite (Finite State Machine - FSM) riêng biệt cho cả khối phát (tay cầm) và khối thu (xe robot).
+\subsection{Mô hình máy trạng thái hữu hạn (FSM)}
+Để quản lý chặt chẽ logic chuyển trạng thái và tính an toàn của hệ thống, cả hai khối được chuẩn hóa bằng mô hình máy trạng thái hữu hạn (Finite State Machine -- FSM) \cite{marwedel2021embedded}.
 
 \subsubsection{Máy trạng thái khối phát (Transmitter FSM)}
-Khối phát sử dụng máy trạng thái tuần tự để quản lý quá trình khởi động, hiệu chuẩn cảm biến và liên tục truyền dữ liệu:
-\begin{enumerate}
-    \item \textbf{STATE\_INIT (Khởi tạo):} Trạng thái khởi tạo phần cứng ngay sau khi cấp nguồn. Vi điều khiển cấu hình các ngoại vi GPIO, USART1, I2C1 và kiểm tra phản hồi từ cảm biến MPU6050.
-    \item \textbf{STATE\_CALIB (Hiệu chuẩn):} Khi MPU6050 sẵn sàng, hệ thống thu thập \num{200} mẫu dữ liệu quán tính khi thiết bị đứng yên nhằm tính toán các giá trị offset của góc nghiêng và sai lệch tĩnh (bias) của gyroscope.
-    \item \textbf{STATE\_ACTIVE (Hoạt động \& Truyền tin):} Trạng thái hoạt động chính. Hệ thống chạy chu kỳ \qty{10}{\ms}, liên tục đọc cảm biến, lọc Kalman để ước lượng góc Pitch và Roll, tính toán lệnh điều khiển phi tuyến và gửi chuỗi ký tự qua Bluetooth.
-\end{enumerate}
+Khối phát vận hành theo 3 trạng thái xác định như minh họa trong Hình \ref{fig:transmitter-fsm} và Bảng \ref{tab:tx_fsm_transitions}:
+\begin{itemize}
+    \item \textbf{INIT (Khởi tạo):} Thiết lập phần cứng, giao tiếp bus và kiểm tra sự hiện diện của MPU6050.
+    \item \textbf{STATE\_CALIB (Hiệu chuẩn tĩnh):} Đọc \num{200} mẫu cảm biến để tính toán giá trị trung bình bias con quay hồi chuyển và offset góc nghiêng ban đầu.
+    \item \textbf{STATE\_ACTIVE (Hoạt động truyền tin):} Chu kỳ xử lý \qty{10}{\ms}, liên tục đọc dữ liệu, lọc Kalman, ánh xạ hàm mũ và truyền chuỗi điều khiển UART.
+\end{itemize}
 
-Bảng chuyển đổi trạng thái của khối phát:
 \begin{table}[H]
 \centering
 \renewcommand{\arraystretch}{1.3}
-\caption{Bảng chuyển đổi trạng thái (FSM) của khối phát}
+\caption{Bảng chuyển trạng thái (FSM) của khối phát}
 \label{tab:tx_fsm_transitions}
 \changefontsizes{9pt}
-\begin{tabularx}{0.98\textwidth}{|>{\raggedright\arraybackslash}p{3.3cm}|>{\raggedright\arraybackslash}p{3.3cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}p{3.2cm}|}
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{2.8cm}|>{\raggedright\arraybackslash}p{3.2cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}p{4cm}|}
 \hline
-\textbf{Trạng thái hiện tại} & \textbf{Trạng thái tiếp theo} & \textbf{Điều kiện chuyển trạng thái} & \textbf{Hành động thực hiện} \\
+\textbf{Trạng thái hiện tại} & \textbf{Trạng thái kế tiếp} & \textbf{Điều kiện kích hoạt} & \textbf{Hành vi thực hiện} \\
 \hline
-STATE\_INIT & STATE\_CALIB & Khởi tạo phần cứng thành công và cảm biến MPU6050 sẵn sàng & Gửi thông báo Checkpoint qua UART, bắt đầu đếm số mẫu hiệu chuẩn \\
+INIT & STATE\_CALIB & Cấu hình ngoại vi thành công và MPU6050 phản hồi \texttt{WHO\_AM\_I == 0x72} & Gửi chuỗi \texttt{"MPU INIT OK\textbackslash r\textbackslash n"}, bắt đầu thu thập dữ liệu mẫu \\
 \hline
-STATE\_CALIB & STATE\_ACTIVE & Thu thập đủ \num{200} mẫu dữ liệu thành công & Tính toán trung bình cộng offset/bias, lưu giá trị hiệu chuẩn \\
+STATE\_CALIB & STATE\_ACTIVE & Thu thập đủ \num{200} mẫu dữ liệu hợp lệ trong điều kiện tĩnh & Tính toán trung bình bias/offset, gửi \texttt{"CALIB OK\textbackslash r\textbackslash n"}, khởi tạo bộ lọc Kalman \\
+\hline
+STATE\_ACTIVE & STATE\_ACTIVE & Hết chu kỳ trễ định thời \qty{10}{\ms} & Đọc MPU6050, lọc Kalman, tính lệnh $F, T$ và phát chuỗi \texttt{"F:\%d T:\%d\textbackslash n"} \\
 \hline
 \end{tabularx}
 \end{table}
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.95\textwidth]{Drawio/Transmitter_FSM.drawio.pdf}
-    \caption{Sơ đồ máy trạng thái khối phát}
+    \includegraphics[width=0.92\textwidth]{Drawio/Transmitter_FSM.drawio.pdf}
+    \caption{Sơ đồ máy trạng thái hữu hạn khối phát}
     \label{fig:transmitter-fsm}
 \end{figure}
 
 \subsubsection{Máy trạng thái khối thu (Receiver FSM)}
-Khối thu sử dụng máy trạng thái để kiểm soát chuyển động và thực hiện cơ chế dừng khẩn cấp (Fail-safe):
-\begin{enumerate}
-    \item \textbf{STATE\_RUNNING (Trạng thái hoạt động bình thường):} Trạng thái xe kết nối Bluetooth ổn định với tay cầm. Ở trạng thái này, vi điều khiển khối thu giải mã các giá trị điều khiển \(F\) và \(T\) nhận được từ cổng UART, sau đó thực hiện thuật toán vi sai để điều tốc và điều hướng xe thông qua hàm \texttt{Motor\_SetControl(F, T)}.
-    \item \textbf{STATE\_FAIL\_SAFE (Trạng thái dừng an toàn):} Trạng thái khẩn cấp kích hoạt ngay lập tức khi mất tín hiệu kết nối Bluetooth giữa khối phát và khối thu quá thời gian quy định (\qty{0.3}{\second} hoặc \qty{300}{\ms}). Trạng thái này có độ ưu tiên cao nhất, lập tức tắt xung PWM (\qty{0}{\percent}) và ngắt dòng động cơ bằng hàm \texttt{Motor\_Stop()} nhằm bảo vệ xe an toàn, đồng thời chỉ cho phép chuyển sang trạng thái \textbf{STATE\_RUNNING} khi nhận lại được gói tin Bluetooth hợp lệ từ khối phát.
-\end{enumerate}
+Khối thu kiểm soát chuyển động và độ an toàn cơ học thông qua 2 trạng thái như trong Hình \ref{fig:receiver-fsm} và Bảng \ref{tab:fsm_transitions}:
+\begin{itemize}
+    \item \textbf{STATE\_RUNNING (Hoạt động bình thường):} Nhận dữ liệu điều khiển hợp lệ liên tục. Tính toán vận tốc vi sai hai bên bánh và xuất xung PWM điều tốc động cơ.
+    \item \textbf{STATE\_FAIL\_SAFE (Dừng an toàn khẩn cấp):} Tự động kích hoạt khi khoảng thời gian không nhận được gói tin vượt quá \qty{300}{\ms}. Tắt hoàn toàn xung PWM (\qty{0}{\percent}) và ngắt dòng động cơ.
+\end{itemize}
 
-Bảng chuyển đổi trạng thái của khối thu:
 \begin{table}[H]
 \centering
 \renewcommand{\arraystretch}{1.3}
-\caption{Bảng chuyển đổi trạng thái (FSM) của khối thu}
+\caption{Bảng chuyển trạng thái (FSM) của khối thu}
 \label{tab:fsm_transitions}
 \changefontsizes{9pt}
-\begin{tabularx}{0.98\textwidth}{|>{\raggedright\arraybackslash}p{3.3cm}|>{\raggedright\arraybackslash}p{3.3cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}p{3.2cm}|}
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{3.2cm}|>{\raggedright\arraybackslash}p{3.2cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}p{3.8cm}|}
 \hline
-\textbf{Trạng thái hiện tại} & \textbf{Trạng thái tiếp theo} & \textbf{Điều kiện chuyển trạng thái} & \textbf{Hành động thực hiện} \\
+\textbf{Trạng thái hiện tại} & \textbf{Trạng thái kế tiếp} & \textbf{Điều kiện kích hoạt} & \textbf{Hành vi thực hiện} \\
 \hline
-STATE\_RUNNING & STATE\_FAIL\_SAFE & Mất kết nối Bluetooth quá \qty{0.3}{\second} (\qty{300}{\ms}) & Tắt xung PWM (\qty{0}{\percent}), gọi hàm dừng động cơ xe \\
+STATE\_RUNNING & STATE\_FAIL\_SAFE & Mất kết nối Bluetooth hoặc không có gói tin mới quá \qty{300}{\ms} & Ngắt xung PWM về 0, đặt các chân IN1/IN2 mức LOW để phanh dừng xe \\
 \hline
-STATE\_FAIL\_SAFE & STATE\_RUNNING & Nhận được gói tin UART mới hợp lệ kết thúc bằng ký tự \texttt{'\textbackslash n'} & Cập nhật thời điểm nhận tin và gọi hàm điều khiển động cơ \\
+STATE\_FAIL\_SAFE & STATE\_RUNNING & Nhận được gói tin UART hợp lệ kết thúc bằng \texttt{'\textbackslash n'} & Cập nhật thời điểm nhận gói, giải mã lệnh và tái kích hoạt lái động cơ \\
 \hline
 \end{tabularx}
 \end{table}
@@ -214,6 +196,6 @@ STATE\_FAIL\_SAFE & STATE\_RUNNING & Nhận được gói tin UART mới hợp l
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.7\textwidth]{Drawio/Receiver_FSM.drawio.pdf}
-    \caption{Sơ đồ máy trạng thái khối thu}
+    \caption{Sơ đồ máy trạng thái hữu hạn khối thu}
     \label{fig:receiver-fsm}
 \end{figure}

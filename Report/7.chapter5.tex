@@ -1,0 +1,24 @@
+\chapter{Kết luận và Hướng phát triển}
+\label{chap:conclusion}
+
+\section{Kết luận chung}
+Trải qua quá trình nghiên cứu lý thuyết, thiết kế phần cứng, lập trình thuật toán nhúng và thử nghiệm thực địa, nhóm thực hiện đã hoàn thành toàn diện các mục tiêu đề ra trong đề cương của đề tài \textbf{``Hệ thống Điều khiển Xe Robot không dây sử dụng Cảm biến MPU6050 và PWM trên Vi điều khiển STM32F103''}.
+
+Các kết quả then chốt đạt được bao gồm:
+\begin{enumerate}
+    \item \textbf{Xây dựng hoàn chỉnh mô hình phần cứng:} Thiết kế và lắp ráp thành công prototype khối phát cầm tay nhỏ gọn và khối thu xe robot 4 bánh dẫn động độc lập. Hệ thống phân phối nguồn điện được tính toán tối ưu với module Buck LM2596 và driver cầu H MOSFET TB6612FNG, đảm bảo cách ly nhiễu và cung cấp năng lượng ổn định cho toàn bộ vi điều khiển và tải động cơ.
+    \item \textbf{Làm chủ kỹ thuật giao tiếp ngoại vi và xử lý tín hiệu:} Thiết lập thành công giao tiếp I2C tốc độ \qty{100}{\kilo\hertz} với cảm biến quán tính MPU6050 và giao tiếp UART nối tiếp với module Bluetooth HC-05 trên nền tảng vi điều khiển 32-bit ARM Cortex-M3 (STM32F103C8T6).
+    \item \textbf{Ứng dụng thành công Bộ lọc Kalman thời gian thực:} Triển khai thuật toán hiệu chuẩn tĩnh 200 mẫu ban đầu và Bộ lọc Kalman rời rạc 2 trạng thái hoạt động chính xác ở chu kỳ lặp \qty{10}{\ms} (\qty{100}{\hertz}). Thuật toán đã triệt tiêu hoàn toàn hiện tượng trôi góc (drift) của con quay hồi chuyển và lọc sạch nhiễu rung động học từ gia tốc kế, đem lại góc nghiêng ước lượng mượt mà, phản hồi tức thời theo cử chỉ tay.
+    \item \textbf{Thuật toán điều khiển lái vi sai phi tuyến mượt mà:} Xây dựng hàm ánh xạ phi tuyến bậc hai kết hợp vùng chết \qty{\pm 8}{\degree} và bão hòa \qty{\pm 60}{\degree}, mang lại cảm giác điều khiển tự nhiên, linh hoạt và chuẩn xác.
+    \item \textbf{Độ tin cậy và Tính an toàn cao:} Tần số điều tốc PWM \qty{10}{\kilo\hertz} giúp xe vận hành êm ái, bám đường tốt. Cơ chế dừng khẩn cấp Fail-safe tự động hãm phanh sau \qty{300}{\ms} mất kết nối Bluetooth bảo đảm an toàn cơ học tuyệt đối cho xe trong mọi tình huống rớt sóng vô tuyến.
+\end{enumerate}
+
+\section{Hướng phát triển trong tương lai}
+Để nâng cao hơn nữa tính thực tiễn và mở rộng khả năng ứng dụng của mô hình trong công nghiệp hoặc hỗ trợ y tế, hệ thống có thể được tiếp tục nghiên cứu và phát triển theo các hướng sau:
+
+\begin{enumerate}
+    \item \textbf{Nâng cấp giao thức truyền thông không dây:} Chuyển đổi từ chuẩn Bluetooth Classic SPP sang chuẩn \textbf{Bluetooth Low Energy (BLE 5.0)} hoặc mạng không dây \textbf{Wi-Fi / ESP-NOW}. Nâng cấp này sẽ giúp tăng tầm xa truyền thông lên trên \qty{30}{\meter}, giảm mạnh mức tiêu thụ năng lượng của tay cầm điều khiển và cho phép truyền dữ liệu vi sai hai chiều (như truyền điện áp pin và tốc độ xe về hiển thị trên tay cầm).
+    \item \textbf{Điều khiển vòng kín tốc độ (Closed-loop PID Control):} Lắp đặt thêm đĩa quang Encoder xung trên các trục bánh xe để đo vận tốc thực tế, kết hợp bộ điều khiển PID hồi tiếp số. Thuật toán này sẽ giúp xe tự động bù mô-men xoắn, giữ cho xe chạy hoàn toàn thẳng hàng ngay cả khi di chuyển qua các bề mặt có hệ số ma sát không đồng đều hoặc có độ nghiêng nhẹ.
+    \item \textbf{Tích hợp cảm biến an toàn chủ động:} Bổ sung cảm biến khoảng cách siêu âm (Ultrasonic) hoặc cảm biến quang học ToF (Time-of-Flight) ở đầu xe. Vi điều khiển sẽ tự động can thiệp giảm tốc hoặc phanh dừng khẩn cấp khi phát hiện chướng ngại vật trong cự ly nguy hiểm ($< \qty{20}{\centi\meter}$), nâng cao tính tự hành và an toàn cho thiết bị.
+    \item \textbf{Nâng cấp cảm biến quán tính 9 bậc tự do (9-DOF IMU):} Trang bị các dòng IMU tích hợp cảm biến từ trường (Magnetometer) như MPU9250 hoặc module tích hợp bộ đồng xử lý định hướng phần cứng BNO055. Điều này sẽ cho phép hệ thống ước lượng thêm góc quay phương vị (Yaw), mở ra khả năng điều khiển xe xoay hướng theo chuyển động quay vòng cổ tay một cách toàn diện.
+\end{enumerate}

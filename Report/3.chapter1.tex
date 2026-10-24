@@ -1,47 +1,66 @@
 \pagenumbering{arabic}
 
-\chapter{Tổng quan}
+\chapter{Tổng quan đề tài}
 
-\section{Cơ sở lý luận}
-Trong kỷ nguyên công nghiệp 4.0, ngành chế tạo robot và tự động hóa đang phát triển mạnh mẽ, len lỏi vào nhiều lĩnh vực từ sản xuất công nghiệp, y tế cho đến đời sống sinh hoạt hằng ngày \cite{marwedel2021embedded}. Trong đó, Giao diện người - máy (HMI - Human-Machine Interface) đóng vai trò quyết định đến hiệu quả, tính linh hoạt và mức độ dễ tiếp cận của một hệ thống điều khiển.
+\section{Cơ sở lý luận và Tính cấp thiết}
+Trong xu thế phát triển mạnh mẽ của cuộc cách mạng công nghiệp 4.0 và kỷ nguyên tự động hóa, robot di động (Mobile Robots) ngày càng khẳng định vị trí chiến lược trong các dây chuyền kho vận thông minh, dây chuyền sản xuất công nghiệp, thiết bị y tế hỗ trợ và thiết bị dân dụng \cite{marwedel2021embedded}. Trong mọi hệ thống robot, Giao diện tương tác Người -- Máy (Human-Machine Interface -- HMI) đóng vai trò then chốt, quyết định trực tiếp đến độ linh hoạt, tính công thái học và hiệu quả vận hành của thiết bị.
 
-Theo truyền thống, các phương tiện di động hoặc robot di chuyển (robot car) thường được điều khiển thông qua các thiết bị phần cứng vật lý có tính cố định cao như bàn phím, nút bấm hoặc cần gạt (joystick). Tuy nhiên, các phương pháp này tồn tại một số hạn chế nhất định:
+Theo truyền thống, các robot di động (robot car) hoặc phương tiện tự hành cỡ nhỏ thường được điều khiển thông qua các thiết bị ngoại vi vật lý cố định như bàn phím, nút bấm hoặc cần gạt cơ học (joystick). Mặc dù các phương thức này có ưu điểm về cấu trúc mạch điện đơn giản, chúng bộc lộ một số rào cản kỹ thuật đáng kể:
 \begin{itemize}
-    \item Đòi hỏi người sử dụng phải làm quen với sơ đồ bố trí phím bấm hoặc cơ chế gạt cơ học, làm tăng thời gian tiếp cận và học cách vận hành.
-    \item Thiếu tính trực quan và phản xạ tự nhiên. Trong các tình huống đòi hỏi phản ứng nhanh hoặc trong môi trường phức tạp, việc thao tác qua nút bấm dễ gây ra sự nhầm lẫn hoặc thao tác sai lệch.
-    \item Khó tiếp cận đối với một số nhóm người dùng đặc biệt, ví dụ như người khuyết tật vận động tay nhẹ hoặc những người cần điều khiển thiết bị rảnh tay cho các nhiệm vụ khác.
+    \item \textbf{Độ dốc học tập (Learning Curve):} Người điều khiển phải ghi nhớ sơ đồ bố trí phím bấm hoặc làm quen với biên độ chuyển động cơ học của cần gạt, làm giảm khả năng phản xạ trong các tình huống khẩn cấp.
+    \item \textbf{Thiếu tính trực quan và phản xạ tự nhiên:} Thao tác bấm nút mang tính rời rạc, khó tái hiện chính xác các chuyển động tinh tế hoặc thay đổi góc lái mượt mà theo trực giác không gian của người điều khiển.
+    \item \textbf{Giới hạn đối tượng sử dụng:} Người dùng bị suy giảm chức năng vận động ngón tay nhẹ hoặc những người đang thực hiện các tác vụ song song khó có thể thao tác thuận tiện trên các cần điều khiển truyền thống.
 \end{itemize}
 
-Sự bứt phá của công nghệ vi cơ điện tử MEMS (Micro-Electro-Mechanical Systems) \cite{serway2018physics} đã mở ra một hướng đi mới bằng việc chế tạo các cảm biến quán tính (IMU - Inertial Measurement Unit) có kích thước siêu nhỏ, độ nhạy cao, tiêu thụ năng lượng thấp và giá thành rẻ. Cảm biến MPU6050 là một minh chứng điển hình, tích hợp cả gia tốc kế 3 trục và con quay hồi chuyển 3 trục trên cùng một chip silicon. Công nghệ này cho phép nhận diện chính xác chuyển động và góc nghiêng của thiết bị điều khiển trong không gian ba chiều \cite{mpu6050-datasheet}.
+Sự đột phá của công nghệ Vi cơ điện tử (MEMS -- Micro-Electro-Mechanical Systems) đã tạo ra một bước ngoặt lớn cho ngành điều khiển học, cho phép tích hợp các cảm biến quán tính (IMU -- Inertial Measurement Unit) có kích thước siêu nhỏ, độ nhạy cao và giá thành hợp lý trên một chip silicon duy nhất \cite{mpu6050-datasheet}. Cảm biến MPU6050 là đại diện tiêu biểu, tích hợp cả gia tốc kế 3 trục (Accelerometer) và con quay hồi chuyển 3 trục (Gyroscope), cho phép thu thập dữ liệu chuyển động và tư thế góc nghiêng trong không gian 3 chiều với độ phân giải cao.
 
-Từ những cơ sở thực tiễn đó, việc thiết kế một hệ thống điều khiển robot xe không dây thông qua góc nghiêng bàn tay là một giải pháp thiết thực. Hệ thống này không chỉ tối ưu hóa trải nghiệm tương tác giữa con người và robot (trở nên tự nhiên, trực quan và tức thời hơn) mà còn mở rộng khả năng ứng dụng của robot trong các môi trường công nghiệp lẫn đời sống sinh hoạt.
+Kết hợp khả năng xử lý thời gian thực mạnh mẽ của dòng vi điều khiển 32-bit ARM Cortex-M3 (STM32F103) \cite{yiu2013definitive, noviello2022mastering} cùng kỹ thuật truyền thông không dây Bluetooth, đề tài \textbf{``Hệ thống Điều khiển Xe Robot không dây sử dụng Cảm biến MPU6050 và PWM trên Vi điều khiển STM32F103''} được đề xuất và triển khai nhằm mang lại một giải pháp điều khiển xe trực quan theo góc nghiêng bàn tay, đạt độ trễ thấp và độ tin cậy vận hành cao.
 
 \section{Mục tiêu đề tài}
-Mục tiêu tổng quát của đề tài là thiết kế, lập trình và chế tạo thành công một hệ thống xe robot có khả năng di chuyển tương ứng với góc nghiêng của thiết bị điều khiển bằng cách kết hợp cảm biến MPU6050, vi điều khiển STM32F103, truyền thông không dây Bluetooth và điều khiển tốc độ bằng phương pháp điều chế độ rộng xung (PWM).
+Mục tiêu tổng quát của đề tài là nghiên cứu, thiết kế phần cứng, lập trình thuật toán nhúng và chế tạo thực nghiệm thành công một hệ thống xe robot 4 bánh có khả năng bám theo góc nghiêng của thiết bị điều khiển cầm tay trong thời gian thực, đảm bảo tính ổn định, độ mượt mà và an toàn vận hành.
 
-Để đạt được mục tiêu tổng quát trên, nhóm đề ra các mục tiêu cụ thể sau:
+Các mục tiêu kỹ thuật cụ thể bao gồm:
+\begin{enumerate}
+    \item \textbf{Thiết kế và lập trình khối phát (Transmitter / Tay cầm điều khiển):}
+    \begin{itemize}
+        \item Khởi tạo vi điều khiển STM32F103C8T6 giao tiếp với cảm biến quán tính MPU6050 qua bus nối tiếp I2C tốc độ \qty{100}{\kilo\hertz}.
+        \item Xây dựng thuật toán hiệu chuẩn tĩnh tự động (Auto-calibration) \num{200} mẫu khi khởi động để triệt tiêu sai lệch điểm không (offset) và trôi bias của con quay hồi chuyển.
+        \item Ứng dụng Bộ lọc Kalman rời rạc 2 trạng thái nhằm dung hợp dữ liệu gia tốc kế và con quay hồi chuyển, ước lượng chính xác hai góc nghiêng Pitch và Roll ở chu kỳ lặp \qty{10}{\ms} (\qty{100}{\hertz}).
+        \item Ánh xạ góc nghiêng sang lệnh điều khiển phi tuyến bậc hai (với dải chết \qty{\pm 8}{\degree} và giới hạn bão hòa \qty{\pm 60}{\degree}) và đóng gói gói tin điều khiển theo chuẩn ASCII.
+    \end{itemize}
+    \item \textbf{Thiết lập liên kết truyền thông không dây:}
+    \begin{itemize}
+        \item Cấu hình cặp module Bluetooth HC-05 thiết lập liên kết Master -- Slave tự động ghép nối.
+        \item Truyền nhận gói dữ liệu nối tiếp qua chuẩn UART phần cứng với tốc độ \qty{9600}{\bps}, đảm bảo độ tin cậy và thời gian đáp ứng dưới \qty{30}{\ms}.
+    \end{itemize}
+    \item \textbf{Thiết kế và lập trình khối thu (Receiver / Xe robot 4 bánh):}
+    \begin{itemize}
+        \item Thiết kế và chế tạo khung xe robot 4 bánh dẫn động độc lập bởi 4 động cơ DC chổi than kèm hộp số giảm tốc.
+        \item Lập trình vi điều khiển STM32F103C8T6 nhận và giải mã chuỗi ký tự điều khiển \texttt{"F:\%d T:\%d\textbackslash n"}.
+        \item Triển khai thuật toán phối trộn vi sai (Differential Steering) và điều chế độ rộng xung (PWM) tần số \qty{10}{\kilo\hertz} trên 4 kênh của Timer 2 để điều khiển hai mạch cầu H MOSFET TB6612FNG chạy êm và tối ưu hóa hiệu suất năng lượng.
+        \item Xây dựng cơ chế bảo vệ an toàn \textbf{Fail-safe}: tự động dừng toàn bộ động cơ xe khi mất tín hiệu kết nối không dây quá \qty{300}{\ms}.
+    \end{itemize}
+    \item \textbf{Đánh giá và kiểm thử thực nghiệm:}
+    \begin{itemize}
+        \item Đo đạc, phân tích dạng sóng và so sánh hiệu quả ước lượng góc giữa các phương pháp: chỉ dùng Accelerometer, chỉ dùng Gyroscope và Dung hợp bằng Kalman Filter.
+        \item Kiểm tra toàn diện hệ thống thông qua 5 kịch bản kiểm thử (TC1 đến TC5) được đề ra trong đề cương dự án.
+    \end{itemize}
+\end{enumerate}
+
+\section{Phạm vi và Giới hạn đề tài}
+Để đảm bảo tính khả thi và tập trung sâu vào các vấn đề cốt lõi của môn học Thiết kế Hệ thống Nhúng, đề tài được xác lập với các phạm vi và giả định kỹ thuật sau:
+
+\subsection{Phạm vi kỹ thuật}
 \begin{itemize}
-    \item \textbf{Phát triển khối phát (thiết bị điều khiển cầm tay):} Thiết kế mạch phần cứng sử dụng vi điều khiển STM32F103C8T6 để đọc dữ liệu thô (gia tốc và vận tốc góc) từ cảm biến MPU6050 thông qua giao tiếp I2C. Lập trình tính toán góc nghiêng (Pitch, Roll) của thiết bị điều khiển làm cơ sở sinh lệnh điều khiển.
-    \item \textbf{Thiết lập liên kết không dây:} Kết nối hai vi điều khiển ở khối phát và khối thu thông qua giao tiếp không dây sử dụng hai module Bluetooth HC-05. Dữ liệu điều khiển được truyền tải bằng giao thức truyền thông UART phần cứng hoạt động ổn định và có độ trễ thấp.
-    \item \textbf{Phát triển khối thu (xe robot):} Thiết kế và lắp ráp khung xe robot 4 bánh sử dụng động cơ DC chổi than. Lập trình vi điều khiển STM32F103C8T6 ở khối thu để nhận dữ liệu qua UART, giải mã tín hiệu điều khiển và điều chỉnh tốc độ, hướng di chuyển của xe thông qua mạch driver động cơ TB6612FNG bằng phương pháp băm xung PWM và các chân GPIO điều khiển chiều.
-    \item \textbf{Thử nghiệm và tối ưu hóa:} Chế tạo thành công mô hình hoạt động thực tế ổn định, kiểm tra độ nhạy, khả năng điều khiển xe di chuyển linh hoạt (tiến, lùi, rẽ trái, rẽ phải, dừng) theo các hướng nghiêng tương ứng của tay cầm.
+    \item \textbf{Bộ xử lý trung tâm:} Toàn bộ hệ thống sử dụng vi điều khiển 32-bit ARM Cortex-M3 (STM32F103C8T6) cho cả khối phát và khối thu, được lập trình trực tiếp bằng ngôn ngữ C sử dụng bộ thư viện chuẩn STM32Cube HAL \cite{stm32-hal}.
+    \item \textbf{Giao tiếp ngoại vi:} Sử dụng giao tiếp I2C phần cứng (chế độ Standard Mode \qty{100}{\kilo\hertz}) cho cảm biến quán tính; giao tiếp USART phần cứng (\qty{9600}{\bps}, 8N1) cho truyền thông Bluetooth; Timer phần cứng cấu hình chế độ PWM tần số \qty{10}{\kilo\hertz} lái driver động cơ.
+    \item \textbf{Thuật toán xử lý:} Tập trung vào thuật toán hiệu chuẩn tĩnh, bộ lọc Kalman rời rạc cho hai bậc tự do nghiêng (Pitch và Roll) và thuật toán điều khiển phi tuyến vi sai. Đề tài không sử dụng hệ điều hành thời gian thực (RTOS) mà xây dựng trên kiến trúc vòng lặp điều khiển thời gian thực dựa trên ngắt và bộ đếm SysTick \cite{noviello2022mastering}.
+    \item \textbf{Chức năng vận hành:} Xe robot hoạt động dựa hoàn toàn vào lệnh điều hướng cử chỉ nhận được từ người dùng; không tích hợp các thuật toán định vị bản đồ (SLAM) hay cảm biến tự hành tránh vật cản.
 \end{itemize}
 
-\section{Phạm vi đề tài}
-Đề tài được thực hiện trong khuôn khổ môn học Thiết kế Hệ thống Nhúng với các giới hạn và giả định cụ thể như sau:
-
-\textbf{Giới hạn về mặt kỹ thuật:}
+\subsection{Giới hạn và Giả định thực nghiệm}
 \begin{itemize}
-    \item Hệ thống sử dụng dòng vi điều khiển 32-bit ARM Cortex-M3 (STM32F103C8T6) làm bộ xử lý trung tâm cho cả khối phát và khối thu.
-    \item Giao tiếp cảm biến MPU6050 thực hiện qua chuẩn I2C, truyền thông không dây qua module Bluetooth HC-05 cấu hình ở chế độ Master-Slave (giao tiếp UART với tốc độ BaudRate chuẩn).
-    \item Việc điều khiển động cơ DC chổi than sử dụng mạch cầu H điều khiển động cơ TB6612FNG với tín hiệu điều rộng xung PWM để kiểm soát tốc độ và GPIO để điều khiển chiều quay.
-    \item Tích hợp bộ lọc Kalman để lọc nhiễu và ước lượng chính xác góc nghiêng Pitch và Roll từ cảm biến MPU6050; không tích hợp bộ điều khiển PID cho động cơ.
-    \item Xe robot chỉ thực hiện các chuyển động cơ bản được điều hướng trực tiếp bởi người dùng thông qua góc nghiêng tay cầm, không tích hợp các cảm biến tự hành (như cảm biến siêu âm tránh vật cản, cảm biến dò đường line).
-\end{itemize}
-
-\textbf{Phạm vi ứng dụng và giả định thực tế:}
-\begin{itemize}
-    \item Xe robot hoạt động trong phạm vi kết nối không dây của module Bluetooth HC-05 (giới hạn dưới 10 mét trong môi trường không có vật cản lớn).
-    \item Địa hình thử nghiệm được giả định là mặt phẳng nằm ngang, có độ ma sát đồng đều và không có độ dốc hay chướng ngại vật lớn.
-    \item Nguồn năng lượng cung cấp (pin Li-ion) cho cả tay cầm điều khiển và xe robot luôn được đảm bảo ổn định, không xảy ra hiện tượng sụt áp đột ngột làm ảnh hưởng đến hoạt động của vi điều khiển và động cơ.
+    \item \textbf{Phạm vi không gian:} Hệ thống hoạt động tối ưu trong phạm vi phủ sóng của Bluetooth Class 2 (dưới \qty{10}{\meter} trong môi trường phòng thí nghiệm không có vật cản kim loại lớn che chắn).
+    \item \textbf{Môi trường địa hình:} Thử nghiệm thực tế được thực hiện trên mặt sàn bằng phẳng nằm ngang, có hệ số ma sát đồng đều, không có bậc thang dốc hay gồ ghề vượt quá hành trình nhún của bánh xe.
+    \item \textbf{Nguồn cấp năng lượng:} Nguồn pin Li-ion được sạc đầy trước mỗi phiên thử nghiệm, đảm bảo điện áp không bị sụt dưới ngưỡng hoạt động tối thiểu của IC nguồn và mạch bảo vệ pin BMS.
 \end{itemize}
