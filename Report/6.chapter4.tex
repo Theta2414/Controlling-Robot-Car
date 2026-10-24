@@ -82,7 +82,7 @@ Chất lượng điều khiển xe & Rung giật, không êm & Tự chạy lệc
 \textbf{Kết quả:} Tần số băm xung \qty{10}{\kilo\hertz} giúp 4 động cơ DC vận hành cực kỳ êm ái, hoàn toàn triệt tiêu tiếng rít khó chịu thường gặp ở các tần số âm tần thấp (như \qty{1}{\kilo\hertz}). Đường cong điều khiển phi tuyến bậc hai kết hợp vùng chết \qty{\pm 8}{\degree} tạo cảm giác lái rất tự nhiên: xe dừng chắc chắn khi buông tay thăng bằng và tăng tốc nhịp nhàng khi nghiêng tay sâu.
 
 \subsection{TC5: Kiểm tra cơ chế dừng khẩn cấp an toàn (Fail-safe)}
-\textbf{Mục tiêu:} Đảm bảo xe robot tự động ngắt động cơ ngay lập tức khi xảy ra sự cố mất kết nối không dây, tránh tình trạng xe chạy tự do gây va chạm nguy hiểm \cite{kurose2021computer}.
+\textbf{Mục tiêu:} Đảm bảo xe robot tự động ngắt động cơ ngay lập tức khi xảy ra sự cố mất kết nối không dây, tránh tình trạng xe chạy tự do gây va chạm nguy hiểm \cite{marwedel2021embedded}.
 
 \textbf{Phương pháp:} Khi xe đang di chuyển ở tốc độ cao (\qty{70}{\percent} công suất), tiến hành ngắt nguồn đột ngột thiết bị điều khiển cầm tay hoặc mang thiết bị cầm tay ra ngoài vùng phủ sóng Bluetooth. Bộ giám sát thời gian \texttt{last\_packet\_tick} trên STM32 khối thu liên tục đo khoảng thời gian trôi qua từ gói tin cuối cùng.
 
@@ -100,7 +100,7 @@ Chất lượng điều khiển xe & Rung giật, không êm & Tự chạy lệc
 
 \subsection{Hạn chế kỹ thuật còn tồn tại}
 \begin{enumerate}
-    \item \textbf{Phạm vi phủ sóng của chuẩn Bluetooth Classic:} Module HC-05 sử dụng sóng Bluetooth chuẩn SPP có công suất phát giới hạn, dễ bị suy hao biên độ khi qua các vách ngăn phòng học hoặc môi trường có nhiều nguồn phát Wi-Fi \qty{2.4}{\giga\hertz} xung quanh \cite{beasley2014modern}.
+    \item \textbf{Phạm vi phủ sóng của chuẩn Bluetooth Classic:} Module HC-05 sử dụng sóng Bluetooth chuẩn SPP có công suất phát giới hạn, dễ bị suy hao biên độ khi qua các vách ngăn phòng học hoặc môi trường có nhiều nguồn phát Wi-Fi \qty{2.4}{\giga\hertz} xung quanh \cite{hc05-manual}.
     \item \textbf{Chưa có phản hồi vòng kín vận tốc động cơ:} Hệ thống hiện tại điều khiển động cơ theo vòng hở (Open-loop Duty Cycle), chưa tích hợp cảm biến đĩa quang Encoder trên trục bánh xe để phản hồi tốc độ thực tế bằng thuật toán PID, do đó tốc độ xe có thể bị ảnh hưởng nhẹ khi ma sát mặt đường thay đổi.
     \item \textbf{Thiếu cảm biến khoảng cách tự hành:} Xe phụ thuộc hoàn toàn vào tầm quan sát của người điều khiển, chưa tích hợp các cảm biến phụ trợ như cảm biến khoảng cách siêu âm hoặc cảm biến quang ToF để tự động dừng trước chướng ngại vật bất ngờ.
 \end{enumerate}

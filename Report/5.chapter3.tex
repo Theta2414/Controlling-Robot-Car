@@ -63,7 +63,7 @@ A_x = \frac{A_{x,\text{raw}}}{16384},\qquad A_y = \frac{A_{y,\text{raw}}}{16384}
 \begin{equation}
 \mathbf{a}_{\text{measured}} = \mathbf{a}_{\text{gravity}} + \mathbf{a}_{\text{motion}} + \mathbf{a}_{\text{noise}}
 \end{equation}
-Khi tay người rung hoặc chuyển động giật, thành phần $\mathbf{a}_{\text{motion}}$ và $\mathbf{a}_{\text{noise}}$ làm cho góc suy biến mạnh, tạo ra tín hiệu răng cưa biên độ lớn \cite{proakis2007digital}.
+Khi tay người rung hoặc chuyển động giật, thành phần $\mathbf{a}_{\text{motion}}$ và $\mathbf{a}_{\text{noise}}$ làm cho góc suy biến mạnh, tạo ra tín hiệu răng cưa biên độ lớn \cite{mpu6050-datasheet}.
 
 \subsection{Con quay hồi chuyển 3 trục (Gyroscope)}
 Con quay hồi chuyển đo vận tốc góc quay quanh ba trục tọa độ:
@@ -101,7 +101,7 @@ Mặc dù con quay hồi chuyển phản hồi tức thời và hoàn toàn khô
 \begin{equation}
 \theta(t) = \int_{0}^{t} \left(\omega_{\text{true}}(\tau) + b(\tau)\right) d\tau = \theta_{\text{true}}(t) + \int_{0}^{t} b(\tau) d\tau
 \end{equation}
-Khiến góc ước lượng bị trôi dần ra xa giá trị thực (hiện tượng Drift), làm xe tự động chạy lệch hướng dù tay cầm hoàn toàn đứng yên \cite{lathi2018linear}.
+Khiến góc ước lượng bị trôi dần ra xa giá trị thực (hiện tượng Drift), làm xe tự động chạy lệch hướng dù tay cầm hoàn toàn đứng yên \cite{welch-kalman, mpu6050-datasheet}.
 
 \begin{table}[H]
 \centering
@@ -164,7 +164,7 @@ Sau khi trừ đi các giá trị offset này, góc nghiêng tham chiếu của 
 Bộ lọc Kalman là thuật toán ước lượng đệ quy tối ưu theo chuẩn sai số toàn phương cực tiểu (LMMSE) cho hệ thống tuyến tính chịu tác động của nhiễu Gaussian \cite{welch-kalman, kalmanfilter-vn}. Trong hệ thống, hai bộ lọc Kalman độc lập được triển khai riêng biệt cho trục Pitch và trục Roll.
 
 \subsection{Mô hình không gian trạng thái}
-Tại mỗi trục nghiêng, vector trạng thái được định nghĩa gồm góc nghiêng $\theta$ và độ lệch bias của con quay hồi chuyển $b$ \cite{lathi2018linear}:
+Tại mỗi trục nghiêng, vector trạng thái được định nghĩa gồm góc nghiêng $\theta$ và độ lệch bias của con quay hồi chuyển $b$ \cite{welch-kalman}:
 \begin{equation}
 \mathbf{x}_k = \begin{bmatrix} \theta_k \\ b_k \end{bmatrix}
 \end{equation}
@@ -276,7 +276,7 @@ Sau khi thu được hai góc nghiêng mượt mà $Pitch_{\text{kalman}}$ và $
     \begin{equation}
     u = \operatorname{sign}(\theta) \times \left(\frac{|\theta| - 8.0}{60.0 - 8.0}\right)^2 \times 80
     \end{equation}
-    Đặc tính hàm bậc hai giúp hệ thống ít nhạy ở góc nghiêng nhỏ (thuận tiện cho việc điều khiển xe di chuyển chậm và căn chỉnh vị trí tinh vi) nhưng phản ứng mạnh mẽ khi góc nghiêng mở rộng (phục vụ tăng tốc nhanh) \cite{lathi2018linear}.
+    Đặc tính hàm bậc hai giúp hệ thống ít nhạy ở góc nghiêng nhỏ (thuận tiện cho việc điều khiển xe di chuyển chậm và căn chỉnh vị trí tinh vi) nhưng phản ứng mạnh mẽ khi góc nghiêng mở rộng (phục vụ tăng tốc nhanh).
 \end{enumerate}
 
 Bảng \ref{tab:angle-control} minh họa giá trị điều khiển tương ứng với các góc nghiêng tiêu biểu:
