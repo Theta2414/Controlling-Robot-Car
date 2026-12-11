@@ -190,7 +190,7 @@
           \item \textbf{Cảm biến:} MPU6050 (giao tiếp I2C1, chân PB6/PB7).
           \item \textbf{Bluetooth:} HC-05 (giao tiếp USART1, chế độ Master-Slave tự ghép nối).
           \item \textbf{Động cơ:} 2 mạch cầu H TB6612FNG lái độc lập 4 động cơ DC chổi than.
-          \item \textbf{Nguồn:} Pin Li-ion \qty{3.7}{\volt} ở tay cầm; Pack pin \qty{7.4}{\volt} ở xe (hạ áp qua LM2596 và AMS1117).
+          \item \textbf{Nguồn:} Nguồn pin Li-ion ở tay cầm và xe (hạ áp qua module Buck LM2596).
         \end{itemize}
       \end{block}
     \end{column}
@@ -231,7 +231,7 @@
           \item \textbf{Vi xử lý:} STM32F103C8T6 làm trung tâm điều khiển.
           \item \textbf{Cảm biến:} MPU6050 kết nối qua giao tiếp I2C1 (chân PB6/SCL, PB7/SDA).
           \item \textbf{Truyền thông:} HC-05 Master kết nối qua USART1 (PA9/TX, PA10/RX).
-          \item \textbf{Nguồn cấp:} Pin Li-ion \qty{3.7}{\volt} kết hợp mạch hạ áp AMS1117-\qty{3.3}{\volt} cấp nguồn ổn định.
+          \item \textbf{Nguồn cấp:} Nguồn pin Li-ion kết hợp module hạ áp Buck LM2596 cấp nguồn ổn định.
         \end{itemize}
       \end{block}
     \end{column}
@@ -252,7 +252,7 @@
           \item \textbf{Vi xử lý:} STM32F103C8T6 nhận và giải mã gói tin điều khiển.
           \item \textbf{Bluetooth:} Module HC-05 Slave nhận dữ liệu qua USART1 (PA9/TX, PA10/RX).
           \item \textbf{Động lực:} 2 driver cầu H cầu TB6612FNG lái độc lập 4 bánh xe DC.
-          \item \textbf{Nguồn cấp:} Pin Li-ion \qty{7.4}{\volt}, hạ áp qua mạch Buck LM2596 và LDO AMS1117-\qty{3.3}{\volt}.
+          \item \textbf{Nguồn cấp:} Pin Li-ion \qty{7.4}{\volt}, hạ áp qua module Buck LM2596 cấp nguồn \qty{5}{\volt}.
         \end{itemize}
       \end{block}
     \end{column}
@@ -271,15 +271,16 @@
         \end{itemize}
       \end{block}
       \vspace{0.4em}
+    \end{column}
+    \begin{column}{0.41\textwidth}
       \begin{block}{Nguyên lý xử lý}
         \scriptsize
         \centering
-        Gyroscope $\rightarrow$ Prediction \quad | \quad Accelerometer $\rightarrow$ Measurement Update \\
+        Gyroscope $\rightarrow$ Prediction\\Accelerometer $\rightarrow$ Measurement Update \\
         $\Downarrow$ \\
         Estimated Angle (Góc ước lượng tối ưu)
       \end{block}
-    \end{column}
-    \begin{column}{0.41\textwidth}
+      \vspace{0.4em}
       \begin{center}
         \includegraphics[width=\textwidth, height=0.68\textheight, keepaspectratio]{../Report/tikz/kalman_principle.pdf}
       \end{center}
@@ -377,7 +378,7 @@
   \begin{columns}[T]
     \begin{column}{0.65\textwidth}
       \begin{center}
-        \includegraphics[width=\textwidth, height=0.68\textheight, keepaspectratio]{../Report/Drawio/Transmitter_Flowchart.drawio.pdf}
+        \includegraphics[width=\textwidth, height=0.75\textheight, keepaspectratio]{../Report/Drawio/Transmitter_Flowchart.drawio.pdf}
       \end{center}
     \end{column}
     \begin{column}{0.31\textwidth}
@@ -410,10 +411,9 @@
       \begin{block}{Các trạng thái hoạt động}
         \small
         \begin{itemize}
-          \item \texttt{\scriptsize INIT:} Trạng thái khởi tạo phần cứng (MPU6050, Bluetooth, GPIO).
-          \item \texttt{\scriptsize IDLE (vùng chết):} Góc nghiêng tay trong dải \qty{\pm 8}{\degree} (Deadzone), gửi lệnh dừng xe.
-          \item \texttt{\scriptsize FORWARD / BACKWARD:} Tay nghiêng quá ngưỡng dọc (\qty{\pm 8}{\degree}), gửi lệnh tiến/lùi.
-          \item \texttt{\scriptsize LEFT / RIGHT:} Tay nghiêng quá ngưỡng ngang (\qty{\pm 8}{\degree}), gửi lệnh rẽ trái/phải.
+          \item \texttt{\scriptsize INIT:} Khởi tạo phần cứng (GPIO, USART1, I2C1) và kiểm tra cảm biến MPU6050.
+          \item \texttt{\scriptsize STATE\_CALIB:} Hiệu chuẩn \num{200} mẫu quán tính đứng yên để bù trôi gyro và offset góc.
+          \item \texttt{\scriptsize STATE\_ACTIVE:} Đọc MPU6050, lọc Kalman, ánh xạ góc và truyền UART chu kỳ \qty{10}{\ms}.
         \end{itemize}
       \end{block}
     \end{column}
@@ -424,7 +424,7 @@
   \begin{columns}[T]
     \begin{column}{0.65\textwidth}
       \begin{center}
-        \includegraphics[width=\textwidth, height=0.68\textheight, keepaspectratio]{../Report/Drawio/Receiver_Flowchart.drawio.pdf}
+        \includegraphics[width=\textwidth, height=0.75\textheight, keepaspectratio]{../Report/Drawio/Receiver_Flowchart.drawio.pdf}
       \end{center}
     \end{column}
     \begin{column}{0.31\textwidth}
@@ -504,7 +504,7 @@
         \begin{tabular}{|l|c|c|c|}
           \hline
           \textbf{Tiêu chí} & \textbf{Acc} & \textbf{Gyro} & \textbf{Kalman} \\ \hline
-          Ổn định tĩnh & Tốt & Kém & Cực tốt \\ \hline
+          Ổn định tĩnh & Tốt & Kém & Rất tốt \\ \hline
           Đáp ứng động & Chậm & Nhanh & Mượt \\ \hline
           Lọc nhiễu & Kém & Tốt & Rất tốt \\ \hline
           Trôi góc & Không & Có & Không \\ \hline
@@ -562,7 +562,28 @@
 \end{frame}
 
 % ------------------------------------------------------------
-%  SLIDE 16 – Thank You / Acknowledgements
+%  TÀI LIỆU THAM KHẢO
+% ------------------------------------------------------------
+\begin{frame}{Tài liệu tham khảo}
+  \vspace{0.6em}
+  \begin{center}
+    \begin{minipage}{0.88\textwidth}
+      \begin{block}{\centering Tài liệu tham khảo về Bộ lọc Kalman}
+        \vspace{0.4em}
+        \small
+        \begin{enumerate}
+          \setlength{\itemsep}{1em}
+          \item G.~Welch and G.~Bishop (2006), \emph{``An Introduction to the Kalman Filter''}, TR 95-041, University of North Carolina at Chapel Hill.
+          \item KalmanFilter.net, \emph{``Kalman Filter - Bộ lọc Kalman''}, \url{https://kalmanfilter.net/VI/default_vi.aspx}.
+        \end{enumerate}
+        \vspace{0.4em}
+      \end{block}
+    \end{minipage}
+  \end{center}
+\end{frame}
+
+% ------------------------------------------------------------
+%  SLIDE 17 – Thank You / Acknowledgements
 % ------------------------------------------------------------
 \thankyouslide{%
   Nhóm thực hiện chân thành cảm ơn anh Võ Quang Vinh cùng các anh hướng dẫn tại Machine Learning \& IoT Lab đã tận tình hướng dẫn, hỗ trợ kỹ thuật và tạo điều kiện thuận lợi nhất để nhóm hoàn thành đề tài nghiên cứu này.
